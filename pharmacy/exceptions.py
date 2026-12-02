@@ -1,46 +1,48 @@
-"""Custom exceptions (Milestone 1, Section 5.4 / Figure 3.4).
+"""
+exceptions.py - Domain exception hierarchy (Milestone 1, Section 5.3, Figure 3.3).
 
-Every error the system raises on purpose inherits from PharmacyError.
-That means the GUI (Milestone 3) can catch ONE type -- `except PharmacyError` --
-and show a friendly message instead of crashing.
+Every business-rule failure raises one of these classes. The GUI only needs to
+catch PharmacyError once, and the user sees the message text, so no SQLite
+details ever reach the screen.
+
+    PharmacyError
+    |-- ValidationError
+    |   |-- DuplicateCodeError
+    |   `-- InvalidPriceError
+    |-- NotFoundError
+    |-- InsufficientStockError
+    |-- UnauthorisedPrescriberError
+    `-- InvalidStatusTransitionError
 """
 
 
 class PharmacyError(Exception):
-    """Base class for all errors raised on purpose by this system."""
+    """Base class for all domain errors. The GUI catches this one type."""
 
 
 class ValidationError(PharmacyError):
-    """Input is invalid (blank field, bad quantity, missing receipt, ...)."""
+    """Input breaks a domain rule, for example a blank field or a bad quantity."""
 
 
 class DuplicateCodeError(ValidationError):
-    """A medicine code, branch name or username already exists."""
+    """A medicine code or a branch name already exists."""
 
 
 class InvalidPriceError(ValidationError):
-    """Unit price is zero, negative or not a number."""
+    """A unit price is zero, negative or not a number."""
 
 
 class NotFoundError(PharmacyError):
-    """A medicine, branch, prescription, user or prescriber does not exist."""
+    """A referenced medicine, branch, prescription or prescriber does not exist."""
 
 
 class InsufficientStockError(PharmacyError):
-    """Not enough stock at a branch for the requested quantity."""
+    """The requested quantity is more than the branch currently holds."""
 
 
 class UnauthorisedPrescriberError(PharmacyError):
-    """A controlled medicine was prescribed by someone not on the allow-list."""
+    """A controlled medicine was requested by a prescriber not on the allow-list."""
 
 
 class InvalidStatusTransitionError(PharmacyError):
-    """Prescription status change that is not allowed (e.g. dispensing twice)."""
-
-
-class AuthenticationError(PharmacyError):
-    """Login failed (unknown user, wrong password or inactive account)."""
-
-
-class AccessDeniedError(PharmacyError):
-    """The user's role (or branch) does not allow this action."""
+    """The prescription is in a state that does not allow the requested action."""
