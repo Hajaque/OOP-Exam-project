@@ -41,6 +41,7 @@ The system follows the design in our Milestone 1 report, which was based on a vi
 - Creating branches. Branch names must be unique, ignoring letter case.
 - Managing the list of authorised prescribers for controlled medicines.
 - Receiving stock into a branch. Quantities are kept separately for each medicine and branch.
+- Viewing a dashboard of current stock levels, low-stock items and out-of-stock items across branches.
 - Creating prescriptions with one or more lines.
 - Dispensing a prescription in one atomic step, so a failed dispense changes nothing.
 - Listing low-stock items, meaning stock at or below the reorder level.
@@ -78,7 +79,7 @@ pharmacy_system/
     services.py            use cases: InventoryService and DispensingService
     seed.py                fictional sample data
   gui/
-    app.py                 Tkinter interface with nine screens
+    app.py                 Tkinter interface with ten screens
   tests/                   automated tests (standard library unittest)
   data/                    the SQLite database file is created here
 ```
@@ -107,7 +108,7 @@ python main.py --fresh
 python main.py --db path/to/file.db
 ```
 
-The window has nine tabs: Register Medicine, Branches, Prescribers, Receive Stock, Create Prescription, Dispense, Low Stock, Cancel and Transfer Stock. A status bar at the bottom shows the result of the last action, and every rejected action shows a dialog that explains why.
+The window has ten tabs, including a Dashboard that summarizes total units, tracked branch/medicine pairs, low stock and out-of-stock items. The other tabs are Register Medicine, Branches, Prescribers, Receive Stock, Create Prescription, Dispense, Low Stock, Cancel and Transfer Stock. A status bar at the bottom shows the result of the last action, and every rejected action shows a dialog that explains why.
 
 ## 5. Running the tests
 
@@ -155,7 +156,7 @@ Each element of the Milestone 1 design and where it is implemented:
 - Schema, indexes and trigger (Section 9): `pharmacy/schema.py`
 - Low-stock query (Section 9.5): `pharmacy/repository.py`, function `list_low_stock`
 - Atomic dispense flow (Section 4.2, sequence diagram A.5): `pharmacy/services.py`, `DispensingService.dispense`
-- Nine Tkinter screens (Section 10.2): `gui/app.py`
+- Ten Tkinter screens (Section 10.2): `gui/app.py`
 - Test cases TC-01 to TC-23 and TC-25 to TC-28: automated tests in `tests/`
 - Test case TC-29: the manual checklist in `TEST_CHECKLIST.md`
 - Test case TC-24 (reports): not implemented

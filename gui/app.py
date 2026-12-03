@@ -10,10 +10,9 @@ Rules for this module (Milestone 1, NFR-03 and Section 10.4):
     error dialog for any rejected action (FR-18).
 
 Screens (Milestone 1, Section 10.2):
-  S1 Register Medicine   S2 Branches       S3 Prescribers
-  S4 Receive Stock       S5 Create Prescription
-  S6 Dispense            S7 Low Stock      S8 Cancel (Advanced)
-  S9 Transfer Stock (Advanced)
+  Dashboard              S1 Register Medicine   S2 Branches       S3 Prescribers
+  S4 Receive Stock       S5 Create Prescription S6 Dispense
+  S7 Low Stock           S8 Cancel (Advanced)   S9 Transfer Stock (Advanced)
 """
 
 from __future__ import annotations
@@ -110,6 +109,94 @@ class BaseScreen(ttk.Frame):
         box = ttk.Combobox(parent, width=width, state="readonly")
         box.grid(row=row, column=1, sticky="we", pady=3)
         return box
+
+
+# ---------------------------------------------------------------------------
+# Dashboard - Stock overview
+# ---------------------------------------------------------------------------
+
+class DashboardScreen(BaseScreen):
+    """Summarise current stock across every medicine and branch."""
+
+    def __init__(self, master, app) -> None:
+        super().__init__(master, app)
+        summary = ttk.Frame(self)
+        summary.pack(fill="x")
+        self._summary_vars = {
+            "units": tk.StringVar(value="0"),
+            "pairs": tk.StringVar(value="0"),
+            "low": tk.StringVar(value="0"),
+            "out": tk.StringVar(value="0"),
+        }
+        for column, (key, title) in enumerate(
+            [
+                ("units", "Total units"),
+                ("pairs", "Branch / medicine pairs"),
+                ("low", "Low stock"),
+                ("out", "Out of stock"),
+            ]
+        ):
+            card = ttk.LabelFrame(summary, text=title, padding=10)
+            card.grid(row=0, column=column, sticky="nsew", padx=(0, 8))
+            ttk.Label(
+                card, textvariable=self._summary_vars[key], font=("TkDefaultFont", 18, "bold")
+            ).pack()
+            summary.columnconfigure(column, weight=1)
+
+        controls = ttk.Frame(self)
+        controls.pack(fill="x", pady=(12, 0))
+        ttk.Label(controls, text="Stock by branch and medicine").pack(side="left")
+        ttk.Button(controls, text="Refresh", command=self.refresh).pack(side="right")
+
+        frame, self.table = make_table(
+            self,
+            [
+                ("branch", "Branch", 170),
+                ("code", "Code", 100),
+                ("name", "Medicine", 250),
+                ("quantity", "On hand", 90),
+                ("reorder", "Reorder level", 110),
+                ("status", "Status", 130),
+            ],
+            height=14,
+        )
+        frame.pack(fill="both", expand=True, pady=(8, 0))
+
+    def refresh(self) -> None:
+        """Reload every branch/medicine quantity and update the summary."""
+        branches = self.inventory.list_branches()
+        medicines = self.inventory.list_medicines()
+        rows = []
+        total_units = low_count = out_count = 0
+        index = 0
+        for branch in branches:
+            for medicine in medicines:
+                quantity = self.inventory.current_quantity(medicine.code, branch.branch_id)
+                total_units += quantity
+                is_low = quantity <= medicine.reorder_level
+                low_count += int(is_low)
+                out_count += int(quantity == 0)
+                status = "Out of stock" if quantity == 0 else "Low stock" if is_low else "In stock"
+                rows.append(
+                    (
+                        index,
+                        (
+                            branch.name,
+                            medicine.code,
+                            medicine.name,
+                            quantity,
+                            medicine.reorder_level,
+                            status,
+                        ),
+                    )
+                )
+                index += 1
+
+        self._summary_vars["units"].set(str(total_units))
+        self._summary_vars["pairs"].set(str(len(rows)))
+        self._summary_vars["low"].set(str(low_count))
+        self._summary_vars["out"].set(str(out_count))
+        replace_rows(self.table, rows)
 
 
 # ---------------------------------------------------------------------------
@@ -724,6 +811,7 @@ class TransferStockScreen(BaseScreen):
 
 # Tabs shown in the notebook, in order. Defined after the classes they refer to.
 SCREENS = [
+    ("Dashboard", DashboardScreen),
     ("Register Medicine", RegisterMedicineScreen),
     ("Branches", BranchesScreen),
     ("Prescribers", PrescribersScreen),

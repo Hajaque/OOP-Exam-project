@@ -34,8 +34,32 @@ class PharmacyWindowTest(unittest.TestCase):
     def tearDown(self):
         self.app.destroy()
 
-    def test_all_nine_screens_are_created(self):
-        self.assertEqual(len(self.app.screens), 9)
+    def test_all_ten_screens_are_created(self):
+        self.assertEqual(len(self.app.screens), 10)
+
+    def test_dashboard_shows_and_refreshes_branch_stock(self):
+        from gui.app import DashboardScreen
+
+        dashboard = next(s for s in self.app.screens if isinstance(s, DashboardScreen))
+        mbale_id = self.harness.branch_id("Mbale Campus")
+        dashboard.refresh()
+
+        self.assertEqual(len(dashboard.table.get_children()), 15)
+        row = next(
+            dashboard.table.item(item, "values")
+            for item in dashboard.table.get_children()
+            if dashboard.table.item(item, "values")[0:2] == ("Mbale Campus", "DIAZ5")
+        )
+        self.assertEqual(row[3:], ("0", "5", "Out of stock"))
+
+        self.harness.inventory.receive_stock("DIAZ5", mbale_id, 7)
+        dashboard.refresh()
+        row = next(
+            dashboard.table.item(item, "values")
+            for item in dashboard.table.get_children()
+            if dashboard.table.item(item, "values")[0:2] == ("Mbale Campus", "DIAZ5")
+        )
+        self.assertEqual(row[3:], ("7", "5", "In stock"))
 
     def test_rejected_action_shows_one_error_dialog_and_changes_nothing(self):
         # Register a medicine with an invalid price through the Register Medicine screen.
